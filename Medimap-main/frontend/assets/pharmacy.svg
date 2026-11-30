@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 460">
+<defs>
+<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4fbfb"/><stop offset="1" stop-color="#cfe6e7"/></linearGradient>
+<linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1fbfa8"/><stop offset="1" stop-color="#0b7d86"/></linearGradient>
+<linearGradient id="pin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5df5d8"/><stop offset="1" stop-color="#0f9d8a"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfeff0"/><stop offset="1" stop-color="#6ec4cf"/></linearGradient>
+<radialGradient id="tree" cx=".4" cy=".35"><stop offset="0" stop-color="#5fd18a"/><stop offset="1" stop-color="#1f8a55"/></radialGradient>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity=".28"/></filter>
+</defs>
+<ellipse cx="280" cy="420" rx="230" ry="26" fill="#021a1c" opacity=".45"/>
+<path d="M60 395l220-60 220 60-220 40z" fill="#0b6068"/><path d="M60 395l220 40v-12L60 383z" fill="#084a50"/>
+<!-- trees -->
+<g><rect x="76" y="318" width="9" height="42" rx="3" fill="#6b4a2d"/><circle cx="80" cy="300" r="40" fill="url(#tree)"/><circle cx="58" cy="318" r="26" fill="url(#tree)"/><circle cx="102" cy="322" r="26" fill="url(#tree)"/></g>
+<g><rect x="472" y="318" width="9" height="42" rx="3" fill="#6b4a2d"/><circle cx="478" cy="300" r="40" fill="url(#tree)"/><circle cx="454" cy="320" r="26" fill="url(#tree)"/><circle cx="500" cy="320" r="26" fill="url(#tree)"/></g>
+<!-- building -->
+<g filter="url(#sh)">
+<rect x="130" y="206" width="300" height="190" rx="8" fill="url(#wall)"/>
+<rect x="130" y="206" width="300" height="12" fill="#b6d6d8"/>
+<!-- sign -->
+<rect x="150" y="150" width="260" height="52" rx="8" fill="#e9f7f7" stroke="#0f9d8a" stroke-width="3"/>
+<text x="280" y="187" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="30" letter-spacing="3" fill="#0b6068">PHARMACY</text>
+<!-- awning -->
+<path d="M122 238l18-40h280l18 40z" fill="url(#roof)"/>
+<g fill="#fff"><path d="M154 238l6-40h30l-4 40z"/><path d="M216 238l2-40h30l0 40z"/><path d="M278 238v-40h30l2 40z"/><path d="M342 238l4-40h30l8 40z"/></g>
+<path d="M122 238h316v14c-10 12-22 12-32 0-10 12-22 12-32 0-10 12-22 12-32 0-10 12-22 12-32 0-10 12-22 12-32 0-10 12-22 12-32 0-10 12-22 12-32 0-10 12-22 12-32 0-10 12-22 12-32 0z" fill="#0f9d8a"/>
+<!-- door + windows -->
+<rect x="246" y="276" width="68" height="120" rx="6" fill="url(#glass)" stroke="#0b6068" stroke-width="4"/>
+<path d="M280 276v120" stroke="#0b6068" stroke-width="3"/><circle cx="270" cy="342" r="3" fill="#0b6068"/><circle cx="290" cy="342" r="3" fill="#0b6068"/>
+<rect x="154" y="284" width="78" height="76" rx="6" fill="url(#glass)" stroke="#0b6068" stroke-width="4"/>
+<rect x="328" y="284" width="78" height="76" rx="6" fill="url(#glass)" stroke="#0b6068" stroke-width="4"/>
+<path d="M176 346l22-40M200 346l22-40M350 346l22-40M374 346l22-40" stroke="#fff" stroke-width="5" opacity=".5" stroke-linecap="round"/>
+<g fill="#0f9d8a"><rect x="180" y="338" width="26" height="22" rx="3"/><rect x="350" y="338" width="26" height="22" rx="3"/></g>
+</g>
+<!-- pin -->
+<g class="pinbob"><path d="M280 18c-34 0-60 25-60 58 0 42 60 92 60 92s60-50 60-92c0-33-26-58-60-58z" fill="url(#pin)" filter="url(#sh)"/><circle cx="280" cy="76" r="34" fill="#073a3f"/><path d="M262 76h36M280 58v36" stroke="#fff" stroke-width="11" stroke-linecap="round"/></g>
+</svg>

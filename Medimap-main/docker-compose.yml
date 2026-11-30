@@ -1,0 +1,38 @@
+# MediMap – production-style stack
+#   web : nginx serving the static frontend + reverse-proxying /api  -> http://localhost:${WEB_PORT:-8080}
+#   api : Spring Boot REST API (not exposed publicly; reached only through nginx)
+#   data: named volume holding the JSON database (survives restarts / rebuilds)
+name: medimap
+
+services:
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in .env - copy .env.example to .env and run openssl rand -hex 32}"
+      TZ: ${TZ:-Asia/Kolkata}
+    volumes:
+      - medimap-data:/data
+    networks: [medimap]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4000/api/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    networks: [medimap]
+
+volumes:
+  medimap-data:
+
+networks:
+  medimap:

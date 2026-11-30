@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Dashboard – MediMap</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar"></aside>
+  <main class="main" id="main">
+    <!-- OVERVIEW -->
+    <section class="panel" data-panel="overview">
+      <div class="page-head"><div><h1 class="reveal">Admin Dashboard</h1><p class="reveal" style="--i:1">Platform health at a glance.</p></div></div>
+      <div class="grid c4">
+        <div class="card stat hover reveal"><div class="ic green"></div><div><b id="a1">0</b><span>Total Users</span></div></div>
+        <div class="card stat hover reveal" style="--i:1"><div class="ic"></div><div><b id="a2">0</b><span>Pharmacies</span></div></div>
+        <div class="card stat hover reveal" style="--i:2"><div class="ic purple"></div><div><b id="a3">0</b><span>Medicines</span></div></div>
+        <div class="card stat hover reveal" style="--i:3"><div class="ic amber"></div><div><b id="a4">0</b><span>Pending Approvals</span></div></div>
+      </div>
+      <div class="grid main-side" style="margin-top:18px">
+        <div class="card reveal" style="--i:2"><h2>User Growth</h2><div id="growth"></div></div>
+        <div class="card reveal" style="--i:3"><h2>Medicine Availability</h2><div id="donut" class="donut-wrap"></div></div>
+      </div>
+    </section>
+
+    <!-- USERS -->
+    <section class="panel" data-panel="users">
+      <div class="page-head"><div><h1>Users</h1><p>Most recent sign-ups first. Disable an account to block login.</p></div><button class="btn btn-outline btn-sm" id="csv">Export CSV</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Status</th><th></th></tr></thead><tbody id="uBody"></tbody></table></div>
+    </section>
+
+    <!-- PHARMACIES -->
+    <section class="panel" data-panel="pharmacies">
+      <div class="page-head"><div><h1>Pharmacies</h1><p>Approve new stores before they appear in customer search.</p></div></div>
+      <div class="table-wrap"><table><thead><tr><th>Pharmacy</th><th>Owner</th><th>Medicines</th><th>Status</th><th></th></tr></thead><tbody id="pBody"></tbody></table></div>
+    </section>
+
+    <!-- MEDICINES -->
+    <section class="panel" data-panel="medicines">
+      <div class="page-head"><div><h1>Medicines</h1><p>The shared catalogue and current availability.</p></div></div>
+      <div class="table-wrap"><table><thead><tr><th>Medicine</th><th>Category</th><th>Stockists</th><th>Lowest price</th><th>Status</th></tr></thead><tbody id="mBody"></tbody></table></div>
+    </section>
+
+    <!-- REPORTS -->
+    <section class="panel" data-panel="reports">
+      <div class="page-head"><div><h1>Reports</h1><p>Inventory health across approved pharmacies.</p></div></div>
+      <div class="grid c3" id="repStats"></div>
+      <div class="card" style="margin-top:16px"><h2>Stock health</h2><div id="repBars" style="display:grid;gap:16px"></div></div>
+    </section>
+  </main>
+</div>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  const user = MM.init({ roles: ['admin'] }); if (!user) return;
+  const { $, $$, icon, api, esc, money } = MM;
+  const ics = $$('.stat .ic'); ['users', 'store', 'pill', 'clock'].forEach((n, i) => { ics[i].innerHTML = icon(n); });
+  let stats = null;
+
+  // ---------- charts ----------
+  function lineChart(points) {
+    const W = 520, H = 230, L = 38, R = 14, T = 14, B = 28;
+    const max = Math.max(...points.map((p) => p.users)), nice = Math.ceil(max / 4 / 10) * 10 * 4 || 10;
+    const x = (i) => L + (i * (W - L - R)) / Math.max(1, points.length - 1), y = (v) => T + (1 - v / nice) * (H - T - B);
+    const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.users).toFixed(1)}`).join(' ');
+    const grid = [0, 1, 2, 3, 4].map((k) => { const v = (nice / 4) * k; return `<line class="grid-l" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`; }).join('');
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="User growth line chart"><defs><linearGradient id="areaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14b8a6" stop-opacity=".35"/><stop offset="1" stop-color="#14b8a6" stop-opacity="0"/></linearGradient></defs>${grid}
+      <path class="area" d="${d} L${x(points.length - 1)} ${y(0)} L${x(0)} ${y(0)} Z"/><path class="line" d="${d}"/>
+      ${points.map((p, i) => `<circle class="dotp" style="--i:${i}" cx="${x(i)}" cy="${y(p.users)}" r="5"><title>${p.label}: ${p.users}</title></circle><text x="${x(i)}" y="${H - 8}" text-anchor="middle">${esc(p.label)}</text>`).join('')}</svg>`;
+  }
+  function donut(a) {
+    const R = 64, C = 2 * Math.PI * R, tot = a.total || 1;
+    const seg = [['In Stock', a.ok, '#10a37f'], ['Low Stock', a.low, '#f5a524'], ['Out of Stock', a.out, '#e5484d']];
+    let off = 0;
+    const circles = seg.map(([, v, c]) => { const len = (v / tot) * C, o = off; off += len; return `<circle cx="85" cy="85" r="${R}" stroke="${c}" data-len="${len}" stroke-dasharray="0 ${C}" stroke-dashoffset="${-o}"/>`; }).join('');
+    return `<div class="donut"><svg viewBox="0 0 170 170" width="170" height="170"><circle cx="85" cy="85" r="${R}" stroke="#eaf1f2"/>${circles}</svg><div class="mid"><b>${a.total.toLocaleString('en-IN')}</b><span>Total</span></div></div>
+      <div class="legend">${seg.map(([n, v, c]) => `<div><i style="background:${c}"></i>${n} (${Math.round((v / tot) * 100)}%)</div>`).join('')}</div>`;
+  }
+
+  async function overview() {
+    try {
+      stats = await api('/admin/stats');
+      const t = stats.totals;
+      MM.countUp($('#a1'), t.users); MM.countUp($('#a2'), t.pharmacies); MM.countUp($('#a3'), t.medicines); MM.countUp($('#a4'), t.pending);
+      $('#growth').innerHTML = lineChart(stats.growth);
+      const ln = $('#growth .line'); if (ln) ln.style.setProperty('--len', Math.ceil(ln.getTotalLength()) + 2);
+      $('#donut').innerHTML = donut(stats.availability);
+      requestAnimationFrame(() => setTimeout(() => $$('#donut circle[data-len]').forEach((c) => { c.style.strokeDasharray = `${c.dataset.len} ${2 * Math.PI * 64}`; }), 60));
+    } catch (e) { MM.toast(e.message, 'error'); }
+  }
+
+  // ---------- tables ----------
+  let users = [];
+  async function loadUsers() {
+    try {
+      users = (await api('/admin/users')).items;
+      $('#uBody').innerHTML = users.map((u, i) => `<tr style="--i:${Math.min(i, 20)}"><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td><span class="badge ${u.role === 'admin' ? 'warn' : u.role === 'pharmacy' ? 'ok' : 'grey'}">${esc(u.role)}</span></td><td>${new Date(u.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+        <td><span class="badge ${u.active ? 'ok' : 'bad'}">${u.active ? 'Active' : 'Disabled'}</span></td>
+        <td><div class="actions">${u.id === user.id ? '' : `<button class="btn btn-sm ${u.active ? 'btn-danger' : 'btn-outline'}" data-uid="${u.id}" data-active="${u.active ? 0 : 1}">${u.active ? 'Disable' : 'Enable'}</button>`}</div></td></tr>`).join('');
+    } catch (e) { MM.toast(e.message, 'error'); }
+  }
+  $('#uBody').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-uid]'); if (!b) return;
+    try { await api('/admin/users/' + b.dataset.uid, { method: 'PUT', body: { active: b.dataset.active === '1' } }); MM.toast('User updated'); loadUsers(); } catch (ex) { MM.toast(ex.message, 'error'); }
+  });
+  $('#csv').addEventListener('click', () => {
+    const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
+    const csv = ['id,name,email,role,joined,active', ...users.map((u) => [u.id, q(u.name), q(u.email), u.role, u.createdAt, u.active].join(','))].join('\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'medimap-users.csv'; a.click(); URL.revokeObjectURL(a.href);
+  });
+
+  const stBadge = { approved: 'ok', pending: 'warn', rejected: 'bad' };
+  async function loadPharmacies() {
+    try {
+      const { items } = await api('/admin/pharmacies');
+      $('#pBody').innerHTML = items.map((p, i) => `<tr style="--i:${i}"><td><b>${esc(p.name)}</b><br><small style="color:var(--ink-soft)">${esc(p.address)}</small></td><td>${esc(p.owner)}</td><td>${p.medicines}</td>
+        <td><span class="badge ${stBadge[p.status]}">${esc(p.status)}</span></td>
+        <td><div class="actions">${p.status !== 'approved' ? `<button class="btn btn-primary btn-sm" data-pid="${p.id}" data-s="approved">Approve</button>` : ''}${p.status === 'pending' ? `<button class="btn btn-danger btn-sm" data-pid="${p.id}" data-s="rejected">Reject</button>` : ''}${p.status === 'approved' ? `<button class="btn btn-outline btn-sm" data-pid="${p.id}" data-s="pending">Suspend</button>` : ''}</div></td></tr>`).join('');
+    } catch (e) { MM.toast(e.message, 'error'); }
+  }
+  $('#pBody').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-pid]'); if (!b) return;
+    try { await api('/admin/pharmacies/' + b.dataset.pid, { method: 'PUT', body: { status: b.dataset.s } }); MM.toast('Pharmacy ' + b.dataset.s); loadPharmacies(); overview(); } catch (ex) { MM.toast(ex.message, 'error'); }
+  });
+
+  async function loadMedicines() {
+    try {
+      const { items } = await api('/admin/medicines');
+      $('#mBody').innerHTML = items.map((m, i) => `<tr style="--i:${Math.min(i, 20)}"><td><b>${esc(m.name)}</b></td><td>${esc(m.category)}</td><td>${m.pharmacies}</td><td>${money(m.price)}</td><td><span class="badge ${m.available ? 'ok' : 'bad'}">${m.available ? 'Available' : 'Out of stock'}</span></td></tr>`).join('');
+    } catch (e) { MM.toast(e.message, 'error'); }
+  }
+
+  async function reports() {
+    try {
+      if (!stats) stats = await api('/admin/stats');
+      const a = stats.availability, t = stats.totals, pct = (v) => Math.round((v / (a.total || 1)) * 100);
+      $('#repStats').innerHTML = [['Searches (all time)', stats.topSearched, 'search', ''], ['Inventory records', a.total, 'box', 'green'], ['Awaiting approval', t.pending, 'clock', 'amber']]
+        .map(([l, v, ic, c], i) => `<div class="card stat hover" style="animation:fadeUp .5s ${i * 70}ms both"><div class="ic ${c}">${icon(ic)}</div><div><b>${Number(v).toLocaleString('en-IN')}</b><span>${l}</span></div></div>`).join('');
+      $('#repBars').innerHTML = [['In stock', a.ok, '#10a37f'], ['Low stock', a.low, '#f5a524'], ['Out of stock', a.out, '#e5484d']]
+        .map(([l, v, c]) => `<div><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px"><span>${l}</span><b>${v} · ${pct(v)}%</b></div><div class="bar"><i style="width:${pct(v)}%;background:${c}"></i></div></div>`).join('');
+    } catch (e) { MM.toast(e.message, 'error'); }
+  }
+
+  const loaders = { overview, users: loadUsers, pharmacies: loadPharmacies, medicines: loadMedicines, reports };
+  MM.panels('overview', (name) => loaders[name] && loaders[name]());
+})();
+</script>
+</body>
+</html>

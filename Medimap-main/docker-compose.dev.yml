@@ -1,0 +1,27 @@
+# Development overlay – live-reload friendly:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+# * frontend files are bind-mounted: edit & refresh the browser, no rebuild
+# * API: rebuild with --build after Java changes (or run it from your IDE / `mvn spring-boot:run`)
+# * API is also published on :4000 for curl / Postman
+services:
+  api:
+    environment:
+      MEDIMAP_ENV: development
+    ports:
+      - "4000:4000"
+  web:
+    volumes:
+      - ./frontend/index.html:/usr/share/nginx/html/index.html:ro
+      - ./frontend/login.html:/usr/share/nginx/html/login.html:ro
+      - ./frontend/register.html:/usr/share/nginx/html/register.html:ro
+      - ./frontend/dashboard.html:/usr/share/nginx/html/dashboard.html:ro
+      - ./frontend/search.html:/usr/share/nginx/html/search.html:ro
+      - ./frontend/nearby.html:/usr/share/nginx/html/nearby.html:ro
+      - ./frontend/medicine-details.html:/usr/share/nginx/html/medicine-details.html:ro
+      - ./frontend/notifications.html:/usr/share/nginx/html/notifications.html:ro
+      - ./frontend/profile.html:/usr/share/nginx/html/profile.html:ro
+      - ./frontend/pharmacy-dashboard.html:/usr/share/nginx/html/pharmacy-dashboard.html:ro
+      - ./frontend/admin-dashboard.html:/usr/share/nginx/html/admin-dashboard.html:ro
+      - ./frontend/css:/usr/share/nginx/html/css:ro
+      - ./frontend/js:/usr/share/nginx/html/js:ro
+      - ./frontend/assets:/usr/share/nginx/html/assets:ro

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420">
+<defs><linearGradient id="bd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfe4f2"/><stop offset="1" stop-color="#7fc1dc"/></linearGradient>
+<linearGradient id="sd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5df5d8"/><stop offset="1" stop-color="#0f9d8a"/></linearGradient>
+<linearGradient id="cap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#3ff0cf"/><stop offset="1" stop-color="#0f9d8a"/></linearGradient>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="12" stdDeviation="9" flood-color="#000" flood-opacity=".35"/></filter></defs>
+<ellipse cx="210" cy="392" rx="160" ry="18" fill="#021a1c" opacity=".5"/>
+<g filter="url(#sh)"><rect x="76" y="70" width="210" height="290" rx="22" fill="url(#bd)" transform="rotate(-6 181 215)"/>
+<g transform="rotate(-6 181 215)"><rect x="96" y="96" width="170" height="244" rx="12" fill="#f4fbfb"/><rect x="146" y="56" width="70" height="34" rx="10" fill="#4a6b78"/>
+<g fill="none" stroke="#14b8a6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M114 132l9 9 17-19"/><path d="M114 182l9 9 17-19"/><path d="M114 232l9 9 17-19"/></g>
+<g stroke="#9ec3c8" stroke-width="6" stroke-linecap="round"><path d="M154 130h90M154 150h60M154 180h90M154 200h60M154 230h90M154 250h60M120 290h110"/></g></g></g>
+<!-- shield -->
+<g filter="url(#sh)"><path d="M290 30l70 24v62c0 44-30 72-70 90-40-18-70-46-70-90V54z" fill="url(#sd)"/><path d="M290 48l54 18v50c0 34-22 56-54 72-32-16-54-38-54-72V66z" fill="#0b7d86" opacity=".55"/><path d="M270 118h40M290 98v40" stroke="#fff" stroke-width="12" stroke-linecap="round"/></g>
+<!-- pencil -->
+<g filter="url(#sh)" transform="rotate(38 320 260)"><rect x="300" y="170" width="30" height="130" rx="4" fill="#3ccf9a"/><rect x="300" y="170" width="30" height="16" fill="#f1b6c0"/><path d="M300 300h30l-15 34z" fill="#f2d9b5"/><path d="M308 322h14l-7 12z" fill="#333"/></g>
+<!-- capsule -->
+<g filter="url(#sh)" transform="rotate(-28 100 340)"><rect x="40" y="322" width="120" height="48" rx="24" fill="#fff"/><path d="M100 322h36a24 24 0 010 48h-36z" fill="url(#cap)"/></g>
+</svg>

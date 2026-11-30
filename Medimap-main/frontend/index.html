@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MediMap – Find Medicines &amp; Pharmacies Nearby</title>
+  <meta name="description" content="Locate nearby pharmacies, check medicine availability and get real-time updates.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="">medi<b>map</b></a>
+    <nav aria-label="Main">
+      <a class="link active" href="index.html">Home</a>
+      <a class="link" href="search.html">Search</a>
+      <a class="link" href="nearby.html">Nearby</a>
+      <a class="link" href="#about">About</a>
+      <span id="authLinks" style="display:flex;gap:10px">
+        <a class="btn btn-ghost btn-sm" href="login.html">Login</a>
+        <a class="btn btn-primary btn-sm" href="register.html">Register</a>
+      </span>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <h1 class="reveal">Find Medicines &amp;<br><span>Pharmacies Nearby</span></h1>
+        <p class="lead reveal" style="--i:1">Locate nearby pharmacies, check medicine availability and get real-time updates.</p>
+        <form class="hero-search reveal" style="--i:2" id="heroSearch" role="search">
+          <input id="q" type="search" placeholder="Search for a medicine (e.g., Paracetamol)" aria-label="Search for a medicine" autocomplete="off">
+          <button type="submit" aria-label="Search" id="heroBtn"></button>
+        </form>
+        <div class="features">
+          <div class="feat reveal" style="--i:3"><i id="f1"></i>Nearby Pharmacies</div>
+          <div class="feat reveal" style="--i:4"><i id="f2"></i>Medicine Availability</div>
+          <div class="feat reveal" style="--i:5"><i id="f3"></i>Real-time Notifications</div>
+          <div class="feat reveal" style="--i:6"><i id="f4"></i>Save &amp; Track</div>
+        </div>
+      </div>
+      <div class="hero-art">
+        <div class="glow"></div>
+        <img class="pill-float" src="assets/pill.svg" alt="" style="left:6%;top:14%">
+        <img class="pill-float" src="assets/pill.svg" alt="" style="right:4%;bottom:18%;width:36px;animation-delay:-2s">
+        <img class="shop" src="assets/pharmacy.svg" alt="Illustration of a pharmacy with a location pin">
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <h2 class="reveal">How MediMap works</h2>
+      <p class="sub reveal" style="--i:1">Stop walking from shop to shop. Know what’s in stock before you leave home.</p>
+      <div class="steps">
+        <div class="step reveal"><div class="n">1</div><h3>Search a medicine</h3><p>Type a name or a symptom category and instantly see where it’s sold.</p></div>
+        <div class="step reveal" style="--i:1"><div class="n">2</div><h3>Compare nearby stores</h3><p>See price, stock level and distance for every pharmacy around you.</p></div>
+        <div class="step reveal" style="--i:2"><div class="n">3</div><h3>Reserve &amp; go</h3><p>Reserve your strip at the pharmacy and pick it up without the wait.</p></div>
+        <div class="step reveal" style="--i:3"><div class="n">4</div><h3>Stay updated</h3><p>Get notified when a medicine you need is back in stock.</p></div>
+      </div>
+    </section>
+
+    <section class="section" id="about">
+      <h2 class="reveal">About MediMap</h2>
+      <p class="sub reveal" style="--i:1">MediMap connects patients with local pharmacies. Pharmacies keep their live inventory up to date; patients get fast, accurate answers. Built for neighbourhoods across India, starting with Bhopal.</p>
+      <a class="btn btn-primary reveal" style="--i:2" href="register.html">Create your free account</a>
+    </section>
+  </main>
+  <footer class="foot">© <span id="yr"></span> MediMap · Always consult a doctor or pharmacist before taking any medicine.</footer>
+
+  <script src="js/app.js"></script>
+  <script>
+    (function () {
+      const { icon, $, Session } = MM;
+      $('#heroBtn').innerHTML = icon('search');
+      $('#f1').innerHTML = icon('pin'); $('#f2').innerHTML = icon('pill'); $('#f3').innerHTML = icon('bell'); $('#f4').innerHTML = icon('save');
+      $('#yr').textContent = new Date().getFullYear();
+      $('#heroSearch').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const q = $('#q').value.trim();
+        location.href = 'search.html' + (q ? '?q=' + encodeURIComponent(q) : '');
+      });
+      if (Session.token && Session.user) {
+        $('#authLinks').innerHTML = `<a class="btn btn-primary btn-sm" href="${MM.homeFor(Session.user.role)}">Go to dashboard</a>`;
+      }
+    })();
+  </script>
+</body>
+</html>

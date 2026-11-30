@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notifications – MediMap</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar"></aside>
+  <main class="main" id="main">
+    <div class="page-head">
+      <div><h1 class="reveal"><span id="hi"></span> Notifications</h1><p class="reveal" style="--i:1">Stay updated about medicines, availability and offers.</p></div>
+      <button class="btn btn-outline btn-sm reveal" style="--i:2" id="readAll">Mark all as read</button>
+    </div>
+    <div id="list" class="results"><div class="skeleton"></div><div class="skeleton"></div></div>
+  </main>
+</div>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  const user = MM.init(); if (!user) return;
+  const { $, icon, api, esc, timeAgo } = MM;
+  $('#hi').innerHTML = icon('bell');
+  const ICON = { available: 'check', low: 'bell', offer: 'megaphone' };
+  async function load() {
+    try {
+      const { items } = await api('/notifications');
+      $('#readAll').hidden = !items.some((n) => !n.read);
+      $('#list').innerHTML = items.length ? items.map((n, i) => `
+        <div class="notif ${n.read ? '' : 'unread'}" style="--i:${i}">
+          <div class="ni ${esc(n.type)}">${icon(ICON[n.type] || 'bell')}</div><p>${esc(n.text)}</p><time datetime="${esc(n.createdAt)}">${timeAgo(n.createdAt)}</time></div>`).join('')
+        : `<div class="empty">${icon('bell')}<div>You’re all caught up.</div></div>`;
+    } catch (e) { $('#list').innerHTML = ''; MM.toast(e.message, 'error'); }
+  }
+  $('#readAll').addEventListener('click', async () => {
+    try { await api('/notifications/read', { method: 'POST' }); MM.toast('All notifications marked as read'); const d = $('#notifDot'); if (d) d.hidden = true; load(); } catch (e) { MM.toast(e.message, 'error'); }
+  });
+  load();
+})();
+</script>
+</body>
+</html>

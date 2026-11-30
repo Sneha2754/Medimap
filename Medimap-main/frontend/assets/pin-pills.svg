@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420">
+<defs><linearGradient id="pin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5df5d8"/><stop offset="1" stop-color="#0f9d8a"/></linearGradient>
+<linearGradient id="bt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d98a2b"/><stop offset="1" stop-color="#a95f12"/></linearGradient>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#000" flood-opacity=".35"/></filter></defs>
+<ellipse cx="210" cy="380" rx="170" ry="22" fill="#021a1c" opacity=".5"/>
+<g filter="url(#sh)"><path d="M130 40c-52 0-92 38-92 88 0 64 92 150 92 150s92-86 92-150c0-50-40-88-92-88z" fill="url(#pin)"/><circle cx="130" cy="128" r="52" fill="#073a3f"/><path d="M104 128h52M130 102v52" stroke="#fff" stroke-width="15" stroke-linecap="round"/></g>
+<!-- bottle -->
+<g filter="url(#sh)"><rect x="288" y="200" width="78" height="120" rx="14" fill="url(#bt)"/><rect x="294" y="176" width="66" height="30" rx="8" fill="#f4f7f7"/><rect x="298" y="226" width="58" height="52" rx="6" fill="#fff"/><path d="M304 240h46M304 252h36M304 264h42" stroke="#0f9d8a" stroke-width="4" stroke-linecap="round"/></g>
+<!-- pills -->
+<g filter="url(#sh)"><ellipse cx="170" cy="338" rx="46" ry="19" fill="#fff"/><ellipse cx="170" cy="332" rx="46" ry="17" fill="#eef7f7"/><ellipse cx="240" cy="352" rx="42" ry="17" fill="#fff"/><ellipse cx="240" cy="346" rx="42" ry="15" fill="#eef7f7"/><ellipse cx="108" cy="352" rx="36" ry="15" fill="#fff"/><ellipse cx="108" cy="347" rx="36" ry="13" fill="#eef7f7"/></g>
+</svg>

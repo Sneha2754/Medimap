@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Medicine Details – MediMap</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar"></aside>
+  <main class="main" id="main">
+    <a class="back" href="search.html" id="back"></a>
+    <div id="view"><div class="skeleton" style="height:260px"></div></div>
+  </main>
+</div>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  const user = MM.init({ roles: ['user'], active: 'search.html' }); if (!user) return;
+  const { $, icon, api, esc, money } = MM;
+  $('#back').innerHTML = icon('back') + ' Back to Search';
+  const id = Number(new URLSearchParams(location.search).get('id'));
+
+  const pack = (name) => {
+    const [first, ...rest] = name.split(' '), line2 = rest.join(' ');
+    return `<svg viewBox="0 0 260 200" role="img" aria-label="Medicine pack"><defs><linearGradient id="bx" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d7ecf0"/></linearGradient></defs>
+      <path d="M30 40l110-24 70 26v110l-110 30-70-24z" fill="url(#bx)" stroke="#b5d3da"/><path d="M30 40l70 26v110l-70-24z" fill="#c5e1e6"/>
+      <path d="M100 66l110-24v110l-110 24z" fill="#fff"/><rect x="112" y="66" width="86" height="12" rx="3" fill="#14b8a6" transform="skewY(-12) translate(0 24)"/>
+      <text x="152" y="100" font-size="15" font-weight="800" fill="#0b4f55" text-anchor="middle" transform="rotate(-12 152 100)">${esc(first)}</text>
+      <text x="152" y="118" font-size="10.5" font-weight="700" fill="#0f9d8a" text-anchor="middle" transform="rotate(-12 152 118)">${esc(line2.slice(0, 16))}</text>
+      <g transform="translate(70 150) rotate(-8)"><rect width="150" height="42" rx="8" fill="#e8eef0" stroke="#c4d3d6"/>
+      ${[0, 1, 2, 3, 4].map((i) => `<ellipse cx="${22 + i * 27}" cy="21" rx="11" ry="14" fill="#fff" stroke="#b8cbd0"/>`).join('')}</g></svg>`;
+  };
+
+  async function load() {
+    try {
+      const d = await api(`/medicines/${id}?${MM.locQS()}`);
+      const m = d.medicine;
+      $('#view').innerHTML = `
+        <div class="detail">
+          <div class="pack reveal">${pack(m.name)}</div>
+          <div>
+            <h1 class="reveal">${esc(m.name)}</h1>
+            <p class="reveal" style="--i:1;margin:4px 0 12px;color:var(--ink-soft)">${esc(m.category)}</p>
+            <span class="badge ${m.available ? 'ok live' : 'bad'} reveal" style="--i:1">${m.available ? 'Available' : 'Out of Stock'}</span>
+            <div class="price-big reveal" style="--i:2">${m.price != null ? money(m.price) : '--'} <small>/ ${esc((m.form || 'unit').split(' ').pop().toLowerCase())}</small></div>
+            <div class="facts">
+              <div class="fact reveal" style="--i:2">${icon('flask')}<div><b>Composition</b><span>${esc(m.composition)}</span></div></div>
+              <div class="fact reveal" style="--i:3">${icon('info')}<div><b>Uses</b><span>${esc(m.uses)}</span></div></div>
+              <div class="fact reveal" style="--i:4">${icon('drop')}<div><b>Dosage</b><span>${esc(m.dosage)}</span></div></div>
+            </div>
+            <div class="reveal" style="--i:5;display:flex;gap:10px;flex-wrap:wrap">
+              <button class="btn btn-primary" id="check">${icon('pin').replace('<svg', '<svg width="18" height="18"')} Check Nearby Pharmacies</button>
+              <button class="btn btn-outline" id="save"></button>
+            </div>
+          </div>
+        </div>
+        <div class="card reveal" id="stock" style="margin-top:26px">
+          <h2>Available at ${d.stockists.length} nearby ${d.stockists.length === 1 ? 'pharmacy' : 'pharmacies'}</h2>
+          <div class="results">${d.stockists.length ? d.stockists.map((s, i) => `
+            <div class="row" style="--i:${i}">
+              <div class="pill">${icon('store')}</div>
+              <div class="grow"><b>${esc(s.name)}</b><small>${s.distanceKm} km • ${s.isOpen ? 'Open' : 'Closed'}</small></div>
+              <span class="stock ${s.stockStatus}" title="Units in stock">${s.stock > 99 ? '99+' : s.stock} left</span>
+              <span class="price">${money(s.price)}</span>
+              <button class="btn btn-outline btn-sm" data-reserve="${s.id}" data-name="${esc(s.name)}" data-price="${s.price}" data-stock="${s.stock}">Reserve</button>
+            </div>`).join('') : `<div class="empty">${icon('box')}<div>Not in stock at any nearby pharmacy right now.</div></div>`}</div>
+          <p style="color:var(--ink-soft);font-size:12.5px;margin:14px 0 0">Always follow your doctor’s advice. Stock levels update in real time but may change before you arrive.</p>
+        </div>`;
+      MM.reveal();
+      const setSaved = (v) => { $('#save').innerHTML = icon('bookmark') + (v ? ' Saved ✓' : ' Add to My List'); $('#save').dataset.on = v ? 1 : ''; };
+      setSaved(d.saved);
+      $('#save').addEventListener('click', async () => {
+        try { const r = await api('/saved/' + m.id, { method: 'POST' }); setSaved(r.saved); MM.toast(r.saved ? 'Added to your list' : 'Removed from your list'); } catch (e) { MM.toast(e.message, 'error'); }
+      });
+      $('#check').addEventListener('click', () => $('#stock').scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      document.querySelectorAll('[data-reserve]').forEach((b) => b.addEventListener('click', () => reserve(m, b.dataset)));
+    } catch (e) {
+      $('#view').innerHTML = `<div class="empty">${icon('alert')}<div>${esc(e.message)}</div><p><a class="btn btn-primary btn-sm" href="search.html">Back to search</a></p></div>`;
+    }
+  }
+
+  function reserve(m, ds) {
+    const max = Math.min(10, Number(ds.stock));
+    const { el, close } = MM.modal(`<h2>Reserve ${esc(m.name)}</h2>
+      <p style="margin:0 0 14px;color:var(--ink-soft)">Pick up at <b>${esc(ds.name)}</b>. ${MM.money(ds.price)} per unit, pay at the counter.</p>
+      <label class="field-label" for="qty">Quantity</label>
+      <div class="field"><input class="plain" id="qty" type="number" min="1" max="${max}" value="1"></div>
+      <p class="form-error" id="rerr"></p>
+      <div class="row-btns"><button class="btn btn-outline" id="cancel">Cancel</button><button class="btn btn-primary" id="confirm">Confirm reservation</button></div>`);
+    el.querySelector('#cancel').onclick = close;
+    el.querySelector('#confirm').onclick = async (e) => {
+      const qty = Number(el.querySelector('#qty').value);
+      if (!Number.isInteger(qty) || qty < 1 || qty > max) { el.querySelector('#rerr').textContent = `Choose between 1 and ${max}.`; return; }
+      try {
+        await MM.withLoading(e.currentTarget, () => api(`/medicines/${m.id}/reserve`, { method: 'POST', body: { pharmacyId: Number(ds.reserve), quantity: qty } }));
+        close(); MM.toast('Reserved at ' + ds.name); load();
+      } catch (ex) { el.querySelector('#rerr').textContent = ex.message; }
+    };
+  }
+  load();
+})();
+</script>
+</body>
+</html>

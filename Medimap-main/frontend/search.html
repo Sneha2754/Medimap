@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Search Medicine – MediMap</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar"></aside>
+  <main class="main" id="main">
+    <div class="page-head"><div><h1 class="reveal">Search Medicine</h1><p class="reveal" style="--i:1">Find any medicine and check its availability across nearby pharmacies.</p></div></div>
+    <form class="searchbar reveal" style="--i:2" id="form" role="search">
+      <span id="si"></span><input id="q" type="search" placeholder="Search by name, category or use…" autocomplete="off" aria-label="Search medicine"><button type="submit">Search</button>
+    </form>
+    <h2 id="count" style="font-size:16px;margin-bottom:12px"></h2>
+    <div id="results" class="results"></div>
+  </main>
+</div>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  const user = MM.init({ roles: ['user'] }); if (!user) return;
+  const { $, icon, api, esc, money } = MM;
+  $('#si').outerHTML = icon('search');
+  const input = $('#q'), params = new URLSearchParams(location.search);
+  input.value = params.get('q') || '';
+  let seq = 0, timer;
+
+  async function run() {
+    const q = input.value.trim(), my = ++seq;
+    history.replaceState(null, '', q ? '?q=' + encodeURIComponent(q) : location.pathname);
+    $('#results').innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+    try {
+      const data = await api('/medicines?q=' + encodeURIComponent(q));
+      if (my !== seq) return;
+      $('#count').textContent = q ? `Search Results (${data.count})` : `All medicines (${data.count})`;
+      $('#results').innerHTML = data.results.length ? data.results.map((m, i) => `
+        <div class="row" style="--i:${i}">
+          <div class="pill">${icon('pill')}</div>
+          <div class="grow"><b>${esc(m.name)}</b><small>${esc(m.category)}</small></div>
+          <span class="badge ${m.available ? 'ok' : 'bad'}">${icon(m.available ? 'tick' : 'x')}${m.available ? 'Available' : 'Out of Stock'}</span>
+          <span class="price">${money(m.price)}</span>
+          <a class="btn btn-primary btn-sm" href="medicine-details.html?id=${m.id}">View Details</a>
+        </div>`).join('')
+        : `<div class="empty">${icon('search')}<div>No medicines match “${esc(q)}”. Try a different name.</div></div>`;
+    } catch (e) { if (my === seq) { $('#results').innerHTML = ''; MM.toast(e.message, 'error'); } }
+  }
+  $('#form').addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(timer); run(); });
+  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 350); });
+  run();
+})();
+</script>
+</body>
+</html>

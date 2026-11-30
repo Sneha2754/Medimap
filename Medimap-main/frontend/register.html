@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create Account – MediMap</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="auth-wrap">
+    <div class="auth">
+      <div class="auth-art" aria-hidden="true">
+        <span class="ring"></span><span class="ring"></span><span class="ring"></span>
+        <img class="art-main" src="assets/clipboard.svg" alt="">
+      </div>
+      <div class="auth-card">
+        <a class="brand" href="index.html"><img src="assets/logo.svg" alt="">medi<b style="color:var(--teal-500)">map</b></a>
+        <h1>Create Your Account</h1>
+        <p class="sub">Join MediMap to find medicines nearby</p>
+        <form id="form" novalidate>
+          <div class="field"><span class="ico" id="i0"></span><input id="name" placeholder="Full Name" autocomplete="name" aria-label="Full name"></div>
+          <div class="field"><span class="ico" id="i1"></span><input id="email" type="email" placeholder="Email Address" autocomplete="email" aria-label="Email"></div>
+          <div class="field"><span class="ico" id="i2"></span><input id="password" type="password" placeholder="Password (min 8 characters)" autocomplete="new-password" aria-label="Password"><button type="button" class="toggle" data-for="password" aria-label="Show password"></button></div>
+          <div class="field"><span class="ico" id="i3"></span><input id="confirm" type="password" placeholder="Confirm Password" autocomplete="new-password" aria-label="Confirm password"></div>
+          <label class="check"><input type="checkbox" id="isPharmacy"> I own a pharmacy and want to list my store</label>
+          <div class="collapse" id="phBox"><div>
+            <div class="field"><span class="ico" id="i4"></span><input id="pharmacyName" placeholder="Pharmacy name" aria-label="Pharmacy name"></div>
+            <div class="field"><span class="ico" id="i5"></span><input id="pharmacyAddress" placeholder="Pharmacy address (area, city)" aria-label="Pharmacy address"></div>
+          </div></div>
+          <p class="form-error" id="err" role="alert"></p>
+          <button class="btn btn-primary btn-block" id="btn" type="submit">Register</button>
+        </form>
+        <p class="alt">Already have an account? <a href="login.html">Login</a></p>
+      </div>
+    </div>
+  </div>
+  <script src="js/app.js"></script>
+  <script>
+    (function () {
+      const { $, icon, api, Session, withLoading } = MM;
+      [['i0', 'user'], ['i1', 'mail'], ['i2', 'lock'], ['i3', 'lock'], ['i4', 'store'], ['i5', 'pin']].forEach(([id, ic]) => { $('#' + id).outerHTML = icon(ic, 'ico'); });
+      if (Session.token && Session.user) location.replace(MM.homeFor(Session.user.role));
+      $('#isPharmacy').addEventListener('change', (e) => $('#phBox').classList.toggle('open', e.target.checked));
+
+      const fail = (ids, msg) => {
+        document.querySelectorAll('.field').forEach((f) => f.classList.remove('invalid'));
+        ids.forEach((id) => $('#' + id).closest('.field').classList.add('invalid'));
+        $('#err').textContent = msg;
+      };
+
+      $('#form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const v = (id) => $('#' + id).value.trim();
+        const isPharmacy = $('#isPharmacy').checked;
+        if (v('name').length < 2) return fail(['name'], 'Please enter your full name.');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email'))) return fail(['email'], 'Please enter a valid email address.');
+        if ($('#password').value.length < 8) return fail(['password'], 'Password must be at least 8 characters.');
+        if ($('#password').value !== $('#confirm').value) return fail(['confirm'], 'Passwords do not match.');
+        if (isPharmacy && v('pharmacyName').length < 3) return fail(['pharmacyName'], 'Please enter your pharmacy name.');
+        fail([], '');
+        try {
+          const data = await withLoading($('#btn'), () => api('/auth/register', { method: 'POST', body: {
+            name: v('name'), email: v('email'), password: $('#password').value, isPharmacy,
+            pharmacyName: v('pharmacyName'), pharmacyAddress: v('pharmacyAddress'),
+          } }));
+          Session.set(data.token, data.user);
+          document.body.classList.add('leaving');
+          setTimeout(() => { location.href = MM.homeFor(data.user.role); }, 200);
+        } catch (ex) { $('#err').textContent = ex.message; }
+      });
+    })();
+  </script>
+</body>
+</html>

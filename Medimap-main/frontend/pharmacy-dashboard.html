@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pharmacy Dashboard – MediMap</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar"></aside>
+  <main class="main" id="main">
+    <div id="pending" class="banner" hidden></div>
+
+    <!-- OVERVIEW -->
+    <section class="panel" data-panel="overview">
+      <div class="ph-head" style="margin-bottom:20px">
+        <div class="logo" id="logo"></div>
+        <div class="grow"><h1 id="phName" style="font-size:24px">…</h1><p id="phLoc" style="margin:2px 0 0;color:var(--ink-soft);font-size:14px"></p></div>
+        <span class="badge ok live" id="openBadge">Open</span>
+        <button class="switch on" id="openSwitch" role="switch" aria-checked="true" aria-label="Toggle open status" title="Toggle open / closed"></button>
+      </div>
+      <div class="grid c4">
+        <div class="card stat hover reveal"><div class="ic"></div><div><b id="t1">0</b><span>Total Medicines</span></div></div>
+        <div class="card stat hover reveal" style="--i:1"><div class="ic green"></div><div><b id="t2">0</b><span>In Stock</span></div></div>
+        <div class="card stat hover reveal" style="--i:2"><div class="ic amber"></div><div><b id="t3">0</b><span>Low Stock</span></div></div>
+        <div class="card stat hover reveal" style="--i:3"><div class="ic purple"></div><div><b id="t4">0</b><span>Orders Today</span></div></div>
+      </div>
+      <div class="card reveal" style="margin-top:18px;--i:2">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">Recent Inventory</h2><a class="btn btn-primary btn-sm" href="#add" id="addTop"></a></div>
+        <div class="table-wrap"><table><thead><tr><th>Medicine</th><th>Stock</th><th>Price</th></tr></thead><tbody id="recent"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- INVENTORY -->
+    <section class="panel" data-panel="inventory">
+      <div class="page-head"><div><h1><span id="invIc"></span> Inventory</h1><p>Edit stock and price inline. Customers see changes instantly.</p></div>
+        <div style="display:flex;gap:8px"><input class="plain" id="invFilter" placeholder="Filter medicines…" style="padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit"><a class="btn btn-primary btn-sm" href="#add">+ Add Medicine</a></div></div>
+      <div class="table-wrap"><table><thead><tr><th>Medicine</th><th>Status</th><th>Stock</th><th>Price (₹)</th><th></th></tr></thead><tbody id="invBody"></tbody></table></div>
+    </section>
+
+    <!-- ADD -->
+    <section class="panel" data-panel="add">
+      <div class="page-head"><div><h1><span id="addIc"></span> Add Medicine</h1><p>Pick from the catalogue or create a new entry.</p></div></div>
+      <form class="card" id="addForm" style="max-width:520px" novalidate>
+        <label class="field-label" for="medSel">Medicine</label>
+        <div class="field"><select class="plain" id="medSel"></select></div>
+        <div class="collapse" id="newBox"><div>
+          <label class="field-label" for="newName">New medicine name</label><div class="field"><input class="plain" id="newName" placeholder="e.g. Dolo 650 mg"></div>
+          <label class="field-label" for="newCat">Category</label><div class="field"><input class="plain" id="newCat" placeholder="e.g. Pain relief"></div>
+        </div></div>
+        <div class="grid c2">
+          <div><label class="field-label" for="stock">Stock (units)</label><div class="field"><input class="plain" id="stock" type="number" min="0" step="1" value="50"></div></div>
+          <div><label class="field-label" for="price">Price (₹)</label><div class="field"><input class="plain" id="price" type="number" min="1" step="0.5" placeholder="32"></div></div>
+        </div>
+        <p class="form-error" id="aerr"></p>
+        <button class="btn btn-primary" type="submit">Add to inventory</button>
+      </form>
+    </section>
+
+    <!-- ORDERS -->
+    <section class="panel" data-panel="orders">
+      <div class="page-head"><div><h1><span id="ordIc"></span> Orders</h1><p>Reservations made by customers for pickup.</p></div></div>
+      <div class="tabs" id="ordTabs"></div>
+      <div class="table-wrap"><table><thead><tr><th>#</th><th>Customer</th><th>Medicine</th><th>Qty</th><th>Placed</th><th>Status</th></tr></thead><tbody id="ordBody"></tbody></table></div>
+    </section>
+  </main>
+</div>
+<script src="js/app.js"></script>
+<script>
+(function () {
+  const user = MM.init({ roles: ['pharmacy'] }); if (!user) return;
+  const { $, $$, icon, api, esc, money, timeAgo } = MM;
+  let data = null, orders = [], ordFilter = 'all';
+  $('#logo').innerHTML = icon('store'); $('#invIc').outerHTML = icon('box'); $('#addIc').outerHTML = icon('plus'); $('#ordIc').outerHTML = icon('cart');
+  $('#addTop').innerHTML = icon('plus').replace('<svg', '<svg width="14" height="14"') + ' Add Medicine';
+  const ics = $$('.stat .ic'); ['pill', 'tick', 'alert', 'cart'].forEach((n, i) => { ics[i].innerHTML = icon(n); });
+
+  const stockCell = (r) => `<span class="stock ${r.status}">${r.stock}</span>`;
+  const label = { ok: 'In stock', low: 'Low stock', out: 'Out of stock' }, cls = { ok: 'ok', low: 'warn', out: 'bad' };
+
+  function paintOverview() {
+    const { pharmacy: p, stats: s } = data;
+    $('#phName').textContent = p.name; $('#phLoc').textContent = p.address;
+    const open = p.isOpen; $('#openBadge').className = 'badge live ' + (open ? 'ok' : 'grey'); $('#openBadge').textContent = open ? 'Open' : 'Closed';
+    $('#openSwitch').classList.toggle('on', !p.manualClosed); $('#openSwitch').setAttribute('aria-checked', String(!p.manualClosed));
+    MM.countUp($('#t1'), s.total); MM.countUp($('#t2'), s.inStock); MM.countUp($('#t3'), s.low); MM.countUp($('#t4'), s.ordersToday);
+    const b = $('#pending');
+    if (p.status !== 'approved') { b.hidden = false; b.innerHTML = icon('clock') + `<span>Your pharmacy is <b>${esc(p.status)}</b>. Customers can’t see your stock until an admin approves it.</span>`; } else b.hidden = true;
+    const rank = { out: 0, low: 1, ok: 2 };
+    $('#recent').innerHTML = data.inventory.slice().sort((a, b) => rank[a.status] - rank[b.status] || a.name.localeCompare(b.name)).slice(0, 6)
+      .map((r, i) => `<tr style="--i:${i}"><td>${esc(r.name)}</td><td>${stockCell(r)}</td><td>${money(r.price)}</td></tr>`).join('')
+      || '<tr><td colspan="3"><div class="empty">No medicines yet – add your first one.</div></td></tr>';
+  }
+
+  function paintInventory() {
+    const f = $('#invFilter').value.trim().toLowerCase();
+    const rows = data.inventory.filter((r) => !f || r.name.toLowerCase().includes(f));
+    $('#invBody').innerHTML = rows.map((r, i) => `<tr style="--i:${i}" data-id="${r.id}">
+      <td><b>${esc(r.name)}</b><br><small style="color:var(--ink-soft)">${esc(r.category)}</small></td>
+      <td><span class="badge ${cls[r.status]}">${label[r.status]}</span></td>
+      <td><input class="inline" type="number" min="0" value="${r.stock}" data-f="stock" aria-label="Stock for ${esc(r.name)}"></td>
+      <td><input class="inline" type="number" min="1" step="0.5" value="${r.price}" data-f="price" aria-label="Price for ${esc(r.name)}"></td>
+      <td><div class="actions"><button class="btn btn-outline btn-sm" data-save>Save</button><button class="btn btn-danger btn-sm" data-del aria-label="Delete">${icon('trash').replace('<svg', '<svg width="14" height="14"')}</button></div></td></tr>`).join('')
+      || '<tr><td colspan="5"><div class="empty">Nothing to show.</div></td></tr>';
+  }
+
+  function paintOrders() {
+    const counts = { all: orders.length }; orders.forEach((o) => { counts[o.status] = (counts[o.status] || 0) + 1; });
+    $('#ordTabs').innerHTML = ['all', 'pending', 'ready', 'completed', 'cancelled'].map((t) => `<button class="tab ${t === ordFilter ? 'on' : ''}" data-t="${t}">${t[0].toUpperCase() + t.slice(1)} (${counts[t] || 0})</button>`).join('');
+    const rows = orders.filter((o) => ordFilter === 'all' || o.status === ordFilter);
+    $('#ordBody').innerHTML = rows.map((o, i) => `<tr style="--i:${i}"><td>#${o.id}</td><td>${esc(o.customer)}</td><td>${esc(o.medicineName)}</td><td>${o.quantity}</td><td>${timeAgo(o.createdAt)}</td>
+      <td><select class="plain" data-order="${o.id}" style="padding:5px 8px;border:1.5px solid var(--line);border-radius:8px;font:inherit">${['pending', 'ready', 'completed', 'cancelled'].map((s) => `<option ${s === o.status ? 'selected' : ''}>${s}</option>`).join('')}</select></td></tr>`).join('')
+      || '<tr><td colspan="6"><div class="empty">No orders here.</div></td></tr>';
+  }
+
+  function paintCatalog() {
+    const have = new Set(data.inventory.map((r) => r.medicineId));
+    $('#medSel').innerHTML = data.catalog.filter((m) => !have.has(m.id)).map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join('') + '<option value="new">➕ New medicine…</option>';
+    $('#newBox').classList.toggle('open', $('#medSel').value === 'new');
+  }
+
+  async function load() {
+    try { data = await api('/pharmacy/dashboard'); paintOverview(); paintInventory(); paintCatalog(); }
+    catch (e) { MM.toast(e.message, 'error'); }
+  }
+  async function loadOrders() { try { orders = (await api('/pharmacy/orders')).items; paintOrders(); } catch (e) { MM.toast(e.message, 'error'); } }
+
+  $('#openSwitch').addEventListener('click', async () => {
+    try { await api('/pharmacy/status', { method: 'PUT', body: { open: data.pharmacy.manualClosed } }); MM.toast(data.pharmacy.manualClosed ? 'Pharmacy is now open' : 'Pharmacy marked closed'); load(); } catch (e) { MM.toast(e.message, 'error'); }
+  });
+  $('#invFilter').addEventListener('input', paintInventory);
+  $('#medSel').addEventListener('change', () => $('#newBox').classList.toggle('open', $('#medSel').value === 'new'));
+
+  $('#invBody').addEventListener('click', async (e) => {
+    const tr = e.target.closest('tr'); if (!tr) return; const id = tr.dataset.id;
+    if (e.target.closest('[data-save]')) {
+      const [stock, price] = ['stock', 'price'].map((f) => Number(tr.querySelector(`[data-f="${f}"]`).value));
+      try { await api('/pharmacy/inventory/' + id, { method: 'PUT', body: { stock, price } }); MM.toast('Saved'); load(); } catch (ex) { MM.toast(ex.message, 'error'); }
+    } else if (e.target.closest('[data-del]')) {
+      const name = tr.querySelector('b').textContent;
+      const { el, close } = MM.modal(`<h2>Remove ${esc(name)}?</h2><p style="color:var(--ink-soft)">It will no longer appear in customer searches for your pharmacy.</p><div class="row-btns"><button class="btn btn-outline" id="no">Cancel</button><button class="btn btn-danger" id="yes">Remove</button></div>`);
+      el.querySelector('#no').onclick = close;
+      el.querySelector('#yes').onclick = async () => { try { await api('/pharmacy/inventory/' + id, { method: 'DELETE' }); close(); MM.toast('Removed'); load(); } catch (ex) { MM.toast(ex.message, 'error'); } };
+    }
+  });
+
+  $('#addForm').addEventListener('submit', async (e) => {
+    e.preventDefault(); $('#aerr').textContent = '';
+    const sel = $('#medSel').value, body = { stock: Number($('#stock').value), price: Number($('#price').value) };
+    if (sel === 'new') { body.name = $('#newName').value; body.category = $('#newCat').value; } else body.medicineId = Number(sel);
+    try {
+      const r = await MM.withLoading(e.submitter || $('#addForm button'), () => api('/pharmacy/inventory', { method: 'POST', body }));
+      MM.toast(r.name + ' added'); $('#addForm').reset(); await load(); location.hash = '#inventory';
+    } catch (ex) { $('#aerr').textContent = ex.message; }
+  });
+
+  $('#ordTabs').addEventListener('click', (e) => { const t = e.target.closest('[data-t]'); if (t) { ordFilter = t.dataset.t; paintOrders(); } });
+  $('#ordBody').addEventListener('change', async (e) => {
+    const id = e.target.dataset.order; if (!id) return;
+    try { await api('/pharmacy/orders/' + id, { method: 'PUT', body: { status: e.target.value } }); MM.toast('Order updated'); loadOrders(); load(); } catch (ex) { MM.toast(ex.message, 'error'); }
+  });
+
+  MM.panels('overview', (name) => { if (name === 'orders') loadOrders(); if (name === 'overview' && data) { paintOverview(); } });
+  load();
+})();
+</script>
+</body>
+</html>

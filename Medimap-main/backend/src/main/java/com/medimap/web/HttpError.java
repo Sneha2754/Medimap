@@ -1,0 +1,17 @@
+package com.medimap.web;
+
+/** Thrown anywhere to produce {"error": message} with the given HTTP status. */
+public class HttpError extends RuntimeException {
+    private final int status;
+
+    public HttpError(int status, String message) {
+        super(message);
+        this.status = status;
+    }
+
+    public int status() { return status; }
+
+    public static HttpError bad(String message) { return new HttpError(400, message); }
+
+    public static HttpError notFound(String message) { return new HttpError(404, message); }
+}

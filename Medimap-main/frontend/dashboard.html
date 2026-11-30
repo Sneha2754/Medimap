@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard – MediMap</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar"></aside>
+  <main class="main" id="main">
+    <div class="page-head">
+      <div><h1 class="reveal">Welcome, <span id="uname">…</span> <span class="wave">👋</span></h1>
+        <p class="reveal" style="--i:1">Find medicines, check availability and explore nearby pharmacies.</p></div>
+    </div>
+    <div class="grid c3">
+      <div class="card stat hover reveal"><div class="ic"></div><div><b id="s1">0</b><span>Medicine Searches</span></div></div>
+      <div class="card stat hover reveal" style="--i:1"><div class="ic green"></div><div><b id="s2">0</b><span>Nearby Pharmacies</span></div></div>
+      <div class="card stat hover reveal" style="--i:2"><div class="ic amber"></div><div><b id="s3">0</b><span>New Notifications</span></div></div>
+    </div>
+    <div class="card reveal" style="margin-top:18px;--i:3">
+      <h2>Quick Actions</h2>
+      <div class="quick">
+        <a href="search.html" id="q1"><span></span>Search Medicine</a>
+        <a href="nearby.html" id="q2"><span></span>Find Nearby</a>
+        <a href="notifications.html" id="q3"><span></span>View Notifications</a>
+      </div>
+    </div>
+    <div class="card reveal" style="margin-top:18px;--i:4">
+      <h2>Your saved list</h2>
+      <div id="saved" class="results"><div class="skeleton"></div></div>
+    </div>
+  </main>
+</div>
+<script src="js/app.js"></script>
+<script>
+(async function () {
+  const user = MM.init({ roles: ['user'] }); if (!user) return;
+  const { $, icon, api, esc, money } = MM;
+  $('#uname').textContent = user.name.split(' ')[0];
+  const ics = document.querySelectorAll('.stat .ic');
+  ics[0].innerHTML = icon('pill'); ics[1].innerHTML = icon('pin'); ics[2].innerHTML = icon('bell');
+  $('#q1 span').outerHTML = icon('search'); $('#q2 span').outerHTML = icon('pin'); $('#q3 span').outerHTML = icon('bell');
+  try {
+    const s = await api('/user/stats?' + MM.locQS());
+    MM.countUp($('#s1'), s.searches); MM.countUp($('#s2'), s.nearby); MM.countUp($('#s3'), s.unread);
+  } catch (e) { MM.toast(e.message, 'error'); }
+  try {
+    const { items } = await api('/saved');
+    $('#saved').innerHTML = items.length ? items.map((m, i) => `
+      <a class="row click" style="--i:${i};text-decoration:none;color:inherit" href="medicine-details.html?id=${m.id}">
+        <div class="pill">${icon('pill')}</div><div class="grow"><b>${esc(m.name)}</b><small>${esc(m.category)}</small></div>
+        <span class="badge ${m.available ? 'ok' : 'bad'}">${m.available ? 'Available' : 'Out of Stock'}</span>
+        <span class="price">${money(m.price)}</span>${icon('chev', 'chev')}</a>`).join('')
+      : `<div class="empty">${icon('bookmark')}<div>Nothing saved yet. Open a medicine and tap <b>Add to My List</b>.</div></div>`;
+  } catch (e) { $('#saved').innerHTML = ''; }
+})();
+</script>
+</body>
+</html>

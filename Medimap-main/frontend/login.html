@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login – MediMap</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="auth-wrap">
+    <div class="auth">
+      <div class="auth-art" aria-hidden="true">
+        <span class="ring"></span><span class="ring"></span><span class="ring"></span>
+        <img class="pill-float" src="assets/pill.svg" alt="">
+        <img class="pill-float" src="assets/pill.svg" alt="">
+        <img class="art-main" src="assets/pin-pills.svg" alt="">
+      </div>
+      <div class="auth-card">
+        <a class="brand" href="index.html"><img src="assets/logo.svg" alt="">medi<b style="color:var(--teal-500)">map</b></a>
+        <h1>Welcome Back <span class="wave">👋</span></h1>
+        <p class="sub">Login to your MediMap account</p>
+        <form id="form" novalidate>
+          <div class="field"><span class="ico" id="i1"></span><input id="email" type="email" placeholder="Enter email" autocomplete="email" required aria-label="Email"></div>
+          <div class="field"><span class="ico" id="i2"></span><input id="password" type="password" placeholder="Enter password" autocomplete="current-password" required aria-label="Password"><button type="button" class="toggle" data-for="password" aria-label="Show password"></button></div>
+          <p class="form-error" id="err" role="alert"></p>
+          <button class="btn btn-primary btn-block" id="btn" type="submit">Login</button>
+        </form>
+        <p class="alt">Don’t have an account? <a href="register.html">Register</a></p>
+        <div class="demo"><span>Demo accounts (click to fill)</span>
+          <button class="chip" data-e="user@medimap.dev" data-p="User@1234">User</button>
+          <button class="chip" data-e="pharmacy@medimap.dev" data-p="Pharma@1234">Pharmacy</button>
+          <button class="chip" data-e="admin@medimap.dev" data-p="Admin@1234">Admin</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="js/app.js"></script>
+  <script>
+    (function () {
+      const { $, icon, api, Session, withLoading } = MM;
+      $('#i1').outerHTML = icon('mail', 'ico'); $('#i2').outerHTML = icon('lock', 'ico');
+      const params = new URLSearchParams(location.search);
+      if (params.get('expired')) $('#err').textContent = 'Your session expired. Please log in again.';
+      if (Session.token && Session.user) location.replace(MM.homeFor(Session.user.role));
+
+      document.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => {
+        $('#email').value = c.dataset.e; $('#password').value = c.dataset.p; $('#err').textContent = '';
+      }));
+
+      $('#form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = $('#email').value.trim(), password = $('#password').value, err = $('#err');
+        document.querySelectorAll('.field').forEach((f) => f.classList.remove('invalid'));
+        if (!email || !password) {
+          err.textContent = 'Please enter your email and password.';
+          document.querySelectorAll('.field').forEach((f) => { if (!f.querySelector('input').value) f.classList.add('invalid'); });
+          return;
+        }
+        err.textContent = '';
+        try {
+          const data = await withLoading($('#btn'), () => api('/auth/login', { method: 'POST', body: { email, password } }));
+          Session.set(data.token, data.user);
+          const next = params.get('next');
+          const safe = next && /^[\w\-]+\.html(#[\w\-]*)?$/.test(next) ? next : MM.homeFor(data.user.role);
+          document.body.classList.add('leaving');
+          setTimeout(() => { location.href = safe; }, 200);
+        } catch (ex) {
+          err.textContent = ex.message;
+          document.querySelectorAll('.field').forEach((f) => f.classList.add('invalid'));
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
